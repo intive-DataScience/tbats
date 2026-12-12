@@ -20,6 +20,13 @@ class TestBATS(object):
         with pytest.warns(error.InputArgsWarning):
             BATS(seasonal_periods=[0, 3])
 
+    def test_get_params(self):
+        params = BATS(use_trend=True, show_warnings=False, n_jobs=1, multiprocessing_start_method='fork').get_params()
+        assert params['use_trend'] is True
+        assert params['show_warnings'] is False
+        assert params['n_jobs'] == 1
+        assert params['multiprocessing_start_method'] == 'fork'
+
     def test_constant_model(self):
         y = [2.9] * 20
         estimator = BATS()
