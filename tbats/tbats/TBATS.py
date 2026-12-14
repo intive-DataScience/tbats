@@ -66,6 +66,9 @@ class TBATS(Estimator):
                          use_trend=use_trend, use_damped_trend=use_damped_trend,
                          seasonal_periods=seasonal_periods, use_arma_errors=use_arma_errors,
                          n_jobs=n_jobs)
+        # scikit-learn's get_params() reads every constructor argument from an attribute of the same name
+        self.show_warnings = show_warnings
+        self.multiprocessing_start_method = multiprocessing_start_method
 
     def _normalize_seasonal_periods(self, seasonal_periods):
         return self._normalize_seasonal_periods_to_type(seasonal_periods, dtype=float)

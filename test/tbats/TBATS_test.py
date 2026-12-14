@@ -7,6 +7,13 @@ from tbats import TBATS
 
 class TestTBATS(object):
 
+    def test_get_params(self):
+        params = TBATS(use_trend=True, show_warnings=False, n_jobs=1, multiprocessing_start_method='fork').get_params()
+        assert params['use_trend'] is True
+        assert params['show_warnings'] is False
+        assert params['n_jobs'] == 1
+        assert params['multiprocessing_start_method'] == 'fork'
+
     def test_constant_model(self):
         y = [3.2] * 20
         estimator = TBATS()
