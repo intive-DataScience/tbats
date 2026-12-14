@@ -1,4 +1,4 @@
-__version__ = '1.2.0'
+__version__ = '1.2.1'
 
 import tbats.abstract as abstract
 import tbats.bats as bats
