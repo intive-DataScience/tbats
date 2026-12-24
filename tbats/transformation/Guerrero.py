@@ -21,7 +21,7 @@ class Guerrero(object):
             return 1.0
 
         if np.any(y <= 0):
-            bounds[0] = np.max([bounds[0], 0])
+            bounds = (np.max([bounds[0], 0]), bounds[1])
 
         if bounds[0] >= bounds[1]:
             return bounds[0]
