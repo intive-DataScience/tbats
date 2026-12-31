@@ -228,7 +228,7 @@ class ModelParams(object):
             offset += 1
 
         gamma_params = vector[offset:(offset + self.components.gamma_params_amount())]  # may be empty
-        offset += len(self.components.seasonal_periods)
+        offset += self.components.gamma_params_amount()
 
         ar_coefs = vector[offset:(offset + self.components.p)]  # may be empty
         offset += self.components.p
