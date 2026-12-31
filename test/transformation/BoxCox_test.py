@@ -58,3 +58,12 @@ class TestBoxCox(object):
 
         lam = transformation.find_box_cox_lambda(y, seasonal_periods=[9, 14], bounds=(0, 1))
         assert np.isclose(0.690025, lam, atol=1e-4)
+
+    def test_lambda_finding_with_non_positive_values(self):
+        y = [0., 1., 3., 2., 5., 4., 2., 8.]
+        lam = transformation.find_box_cox_lambda(y)
+        assert 0 <= lam <= 2
+
+        bounds = [-1, 2]
+        assert np.isclose(lam, transformation.find_box_cox_lambda(y, bounds=bounds))
+        assert bounds == [-1, 2]
