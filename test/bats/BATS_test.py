@@ -27,6 +27,22 @@ class TestBATS(object):
         assert params['n_jobs'] == 1
         assert params['multiprocessing_start_method'] == 'fork'
 
+    def test_fit_does_not_change_use_box_cox(self):
+        params = dict(use_trend=False, use_arma_errors=False, n_jobs=1)
+        np.random.seed(5)
+        y = np.exp(np.random.normal(size=40))
+        expected_model = BATS(**params).fit(y)
+        assert expected_model.params.components.use_box_cox
+
+        estimator = BATS(**params)
+        model = estimator.fit(np.log(y))  # contains negative values, Box-Cox can not be used
+        assert not model.params.components.use_box_cox
+        assert estimator.get_params()['use_box_cox'] is None
+
+        model = estimator.fit(y)
+        assert model.params.components.use_box_cox
+        assert np.array_equal(expected_model.forecast(steps=3), model.forecast(steps=3))
+
     def test_constant_model(self):
         y = [2.9] * 20
         estimator = BATS()

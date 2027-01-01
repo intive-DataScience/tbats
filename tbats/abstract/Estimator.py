@@ -60,6 +60,7 @@ class Estimator(BaseEstimator):
 
         self.seasonal_periods = self._normalize_seasonal_periods(seasonal_periods)
         self.use_box_cox = use_box_cox
+        self._y_allows_box_cox = True  # set for each series by _validate
         self.box_cox_bounds = box_cox_bounds
         self.use_arma_errors = use_arma_errors
         self.use_trend = use_trend
@@ -103,7 +104,7 @@ class Estimator(BaseEstimator):
         return best_model
 
     def _validate(self, y):
-        """Validates input time series. Also adjusts box_cox if necessary."""
+        """Validates input time series. Also checks if Box-Cox can be used for it."""
         try:
             y = c1d(check_array(y, ensure_2d=False, ensure_all_finite=True, ensure_min_samples=1,
                                 copy=True, dtype=np.float64))  # type: np.ndarray
@@ -113,17 +114,21 @@ class Estimator(BaseEstimator):
             )
             return False
 
-        if np.any(y <= 0):
+        self._y_allows_box_cox = bool(np.all(y > 0))
+        if not self._y_allows_box_cox:
             if self.use_box_cox is True:
                 self.context.get_exception_handler().warn(
                     "Box-Cox transformation (use_box_cox) was forced to True "
                     "but there are negative values in input series. "
-                    "Setting use_box_cox to False.",
+                    "Box-Cox transformation will not be used.",
                     error.InputArgsWarning
                 )
-            self.use_box_cox = False
 
         return y
+
+    def _use_box_cox(self):
+        """Value of use_box_cox for the validated series"""
+        return self.use_box_cox if self._y_allows_box_cox else False
 
     def _case_fit(self, components_combination):
         """Internal method used by parallel computation."""
@@ -162,7 +167,7 @@ class Estimator(BaseEstimator):
         """
         allowed_combinations = []
 
-        use_box_cox = self.use_box_cox
+        use_box_cox = self._use_box_cox()
 
         base_combination = {
             'use_box_cox': self.__prepare_component_boolean_combinations(use_box_cox),
@@ -196,7 +201,7 @@ class Estimator(BaseEstimator):
         """Provides a grid of all allowed  non-season model component combinations."""
         allowed_combinations = []
 
-        use_box_cox = self.use_box_cox
+        use_box_cox = self._use_box_cox()
 
         base_combination = {
             'use_box_cox': self.__prepare_component_boolean_combinations(use_box_cox),
