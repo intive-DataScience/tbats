@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+import tbats.error as error
 import tbats.transformation as transformation
 
 
@@ -36,6 +37,17 @@ class TestBoxCox(object):
         assert np.allclose(expected_y, y_transformed)
         y_back_transformed = transformation.inv_boxcox(y_transformed, lam)
         assert np.allclose(y, y_back_transformed)
+
+    def test_inverse_of_the_limit_is_infinity(self):
+        y = np.asarray([0.0, 1.5, 2.0])  # 2 is the limit for lambda -0.5
+        assert np.allclose([1.0, 16.0, np.inf], transformation.inv_boxcox(y, -0.5))
+
+    def test_inverse_above_the_limit(self):
+        y = np.asarray([0.0, 1.5, 2.0, 2.5])
+        with pytest.raises(error.InputArgsException):
+            transformation.inv_boxcox(y, -0.5)
+        assert np.allclose([1.0, 16.0, np.inf, np.inf], transformation.inv_boxcox(y, -0.5, force_valid=True))
+        assert np.array_equal([0.0, 1.5, 2.0, 2.5], y)
 
     def test_lambda_finding(self):
         np.random.seed(49385)

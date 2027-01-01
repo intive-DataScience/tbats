@@ -213,3 +213,28 @@ class TestTBATSModel(object):
         assert np.array_equal(forecasts, confidence_info['mean'])
         assert np.allclose([59.46379894, 60.44336595, 61.290095, 62.02915299], confidence_info['lower_bound'])
         assert np.allclose([62.99372071, 64.75218458, 66.64348641, 68.6424593], confidence_info['upper_bound'])
+
+    def test_forecast_confidence_intervals_with_negative_box_cox_lambda(self):
+        lam = -0.5
+        trend = 1 / 12.3
+        y_boxcox = trend * np.arange(1, 21)  # gets over -1 / lam = 2 at step 25
+        y = (y_boxcox * lam + 1) ** (1 / lam)
+        y[::2] *= 1.1
+
+        c = Components(use_arma_errors=False, use_trend=True, use_damped_trend=False,
+                       use_box_cox=True, box_cox_bounds=(-1, 0))
+        p = ModelParams(c, alpha=0.1, beta=0, box_cox_lambda=lam, x0=[0, trend])
+        model = self.create_model(p)
+        model = model.fit(y)
+        forecasts, confidence_info = model.forecast(steps=5, confidence_level=0.95)
+        lower_bound = confidence_info['lower_bound']
+        upper_bound = confidence_info['upper_bound']
+
+        assert np.array_equal(forecasts, model.forecast(steps=5))
+        assert np.array_equal(forecasts, confidence_info['mean'])
+        assert np.all(np.isfinite(forecasts[:4]))
+        assert np.inf == forecasts[4]
+        assert np.all(np.isfinite(upper_bound[:3]))
+        assert np.array_equal([np.inf, np.inf], upper_bound[3:])
+        assert np.all(lower_bound < forecasts)
+        assert np.all(forecasts[:4] < upper_bound[:4])

@@ -30,9 +30,11 @@ def inv_boxcox(y, lam, force_valid=False):
                         copy=False, dtype=np.float64))  # type: np.ndarray
     if np.isclose(0.0, lam):
         return np.exp(y)
-    if lam < 0 and force_valid:
-        y[y > -1 / lam] = -1 / lam
-    if lam < 0 and np.any(y > -1 / lam):
-        raise error.InputArgsException('Not possible to transform back such y values.')
+    if lam < 0:
+        if not force_valid and np.any(y > -1 / lam):
+            raise error.InputArgsException('Not possible to transform back such y values.')
+        # Transformed values can only get close to -1 / lam, which means infinity in the original scale
+        with np.errstate(divide='ignore'):
+            return np.maximum(y * lam + 1, 0) ** (1 / lam)
     yy = y * lam + 1
     return np.sign(yy) * (np.abs(yy) ** (1 / lam))
