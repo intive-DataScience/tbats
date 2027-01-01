@@ -64,6 +64,21 @@ class TestTBATS(object):
         assert np.array_equal(expected_components['seasonal_periods'], components.seasonal_periods)
         assert np.array_equal(expected_components['seasonal_harmonics'], components.seasonal_harmonics)
 
+    def test_harmonics_are_chosen_within_box_cox_bounds(self):
+        bounds = (-2, 0)
+        np.random.seed(2)
+        t = np.arange(0, 108)
+        # 1 / y has one harmonic, it takes more of them when lambda has to be between 0 and 1
+        y = 1 / (1.5 + np.sin(2 * np.pi * t / 12) + np.random.normal(scale=0.05, size=108))
+
+        estimator = TBATS(seasonal_periods=[12], use_box_cox=True, box_cox_bounds=bounds,
+                          use_trend=False, use_arma_errors=False, n_jobs=1)
+        assert bounds == estimator.create_most_complex_components().box_cox_bounds
+
+        model = estimator.fit(y)
+        assert np.array_equal([1], model.params.components.seasonal_harmonics)
+        assert np.isclose(-1, model.params.box_cox_lambda, atol=0.1)
+
     def test_trend_and_seasonal(self):
         T = 30
         steps = 5
