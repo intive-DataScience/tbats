@@ -92,7 +92,8 @@ class Estimator(BaseEstimator):
             # This can happen only when one overrides default exception handler (see tbats.error.ExceptionHandler)
             return None
 
-        if np.allclose(y, y[0]):
+        # no absolute tolerance, and only rounding errors: default ones also fit small values and slow counters
+        if np.allclose(y, y[0], rtol=1e-12, atol=0):
             return self.context.create_constant_model(y[0]).fit(y)
 
         best_model = self._do_fit(y)

@@ -35,6 +35,25 @@ class TestBATS(object):
         assert np.allclose(y, model.y_hat)
         assert np.allclose([2.9] * 5, model.forecast(steps=5))
 
+    def test_constant_model_with_rounding_errors(self):
+        y = [0.1 + 0.2, 0.3] * 10
+        model = BATS().fit(y)
+        assert np.allclose([0.3] * 5, model.forecast(steps=5))
+        assert np.array_equal([0.0], [model.params.alpha])
+
+    @pytest.mark.parametrize(
+        "start, step",
+        [
+            [10000000.0, 1.0],  # a slow counter, changes are small in comparison to its value
+            [5e-9, 1e-10],  # all values are small
+        ]
+    )
+    def test_small_changes_are_not_a_constant_model(self, start, step):
+        y = start + step * np.arange(0, 33)
+        estimator = BATS(use_box_cox=False, use_arma_errors=False, n_jobs=1)
+        model = estimator.fit(y[:30])
+        assert np.allclose(y[30:], model.forecast(steps=3), rtol=0, atol=step / 100)
+
     def test_fit_only_alpha(self):
         alpha = 0.8
         np.random.seed(333)
