@@ -22,6 +22,18 @@ class TestTBATS(object):
         assert np.allclose(y, model.y_hat)
         assert np.allclose([3.2] * 5, model.forecast(steps=5))
 
+    def test_forced_box_cox_with_non_positive_values(self):
+        y = [0.0, 1.0, 3.0, 2.0, 1.5] * 5
+        estimator = TBATS(use_box_cox=True, seasonal_periods=[5], use_trend=False, use_arma_errors=False, n_jobs=1)
+        with pytest.warns(error.InputArgsWarning):
+            model = estimator.fit(y)
+        assert not model.params.components.use_box_cox
+        assert np.allclose(y[:5], model.forecast(steps=5), atol=0.01)
+
+        assert estimator.use_box_cox is True
+        model = estimator.fit(np.asarray(y) + 1)
+        assert model.params.components.use_box_cox
+
     def test_normalize_seasonal_periods(self):
         seasonal_periods = [7, 0, 1, 9, 9, 8.8, 10.11, 3, -1, 2, 1.01]
         with pytest.warns(error.InputArgsWarning):

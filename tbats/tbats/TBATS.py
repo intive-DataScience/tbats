@@ -90,7 +90,7 @@ class TBATS(Estimator):
     def create_most_complex_components(self):
         """Creates model components for the most complex model without ARMA residuals modelling"""
         components = dict(
-            use_box_cox=self.use_box_cox is not False,
+            use_box_cox=self._use_box_cox() is not False,
             use_trend=self.use_trend is not False,
             use_damped_trend=self.use_damped_trend is not False,
             seasonal_periods=self.seasonal_periods,
