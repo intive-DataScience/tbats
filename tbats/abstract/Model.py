@@ -141,7 +141,7 @@ class Model(object):
         if confidence_level is None:
             return y_hat
 
-        return y_hat, self._calculate_confidence_intervals(y_hat, confidence_level)
+        return y_hat, self._calculate_confidence_intervals(y_hat, yw_hat, confidence_level)
 
     def summary(self):
         """Returns model summary containing all parameter values.
@@ -252,13 +252,15 @@ class Model(object):
             y = transformation.inv_boxcox(yw, lam=self.params.box_cox_lambda, force_valid=True)
         return y
 
-    def _calculate_confidence_intervals(self, predictions, level):
+    def _calculate_confidence_intervals(self, predictions, predictions_boxcox, level):
         """Calculates confidence intervals
 
         Parameters
         ----------
         predictions: array-like
             Predictions from the model
+        predictions_boxcox: array-like
+            Predictions before the inverse Box-Cox transformation
         level: float
             Confidence level as a number between 0 and 1.
             For example 0.95 denotes 95% confidence interval.
@@ -286,8 +288,8 @@ class Model(object):
         std_boxcox = np.sqrt(variance_boxcox)
 
         z_scores = std_boxcox * np.abs(stats.norm.ppf((1 - level) / 2))
-        lower_bound_boxcox = self._boxcox(predictions) - z_scores
-        upper_bound_boxcox = self._boxcox(predictions) + z_scores
+        lower_bound_boxcox = predictions_boxcox - z_scores
+        upper_bound_boxcox = predictions_boxcox + z_scores
 
         return dict(
             mean=predictions,
