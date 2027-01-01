@@ -95,5 +95,6 @@ class TBATS(Estimator):
             use_damped_trend=self.use_damped_trend is not False,
             seasonal_periods=self.seasonal_periods,
             use_arma_errors=False,
+            box_cox_bounds=self.box_cox_bounds,
         )
         return self.context.create_components(**components)
