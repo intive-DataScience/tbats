@@ -116,3 +116,24 @@ class TestBATSModelParams(object):
         p = ModelParams(c, **params)
 
         assert np.array_equal(expected_gamma, p.gamma_params)
+
+    @pytest.mark.parametrize(
+        "x0, old_lambda, new_lambda, expected_x0",
+        [
+            # values that were transformed with 0.5, 3, 4 and 1 before the transformation
+            [[4.0, 6.0, 0.0], 0.5, 1.0, [8.0, 15.0, 0.0]],
+            # 2.5 is above the limit of 2 for lambda -0.5
+            [[1.0, 2.5, 0.0], -0.5, 1.0, [3.0, 2.5, 0.0]],
+            [[1.0, 2.5, 0.0], -0.5, -0.5, [1.0, 2.5, 0.0]],
+            # -3 is transformed back to -4 with lambda 1, there is no logarithm of it
+            [[1.0, -5.0, 0.0], 1.0, 0.0, [np.log(2), -5.0, 0.0]],
+            [[1.0, -5.0, 0.0], 1.0, 2.0, [1.5, -8.5, 0.0]],
+            # nothing can be transformed
+            [[3.0, 4.0, 5.0], -0.5, 1.0, [3.0, 4.0, 5.0]],
+        ]
+    )
+    def test_with_vector_values_changes_box_cox_lambda(self, x0, old_lambda, new_lambda, expected_x0):
+        c = Components(use_box_cox=True, box_cox_bounds=(-2, 2), seasonal_periods=[2])
+        p = ModelParams(c, alpha=0.5, gamma_params=[0.1], box_cox_lambda=old_lambda, x0=x0)
+        p = p.with_vector_values([0.5, new_lambda, 0.1])
+        assert np.allclose(expected_x0, p.x0)

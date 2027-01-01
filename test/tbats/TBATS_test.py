@@ -194,4 +194,11 @@ class TestTBATS(object):
         estimator = TBATS(seasonal_periods=[2], n_jobs=1, use_box_cox=True)
         _ = estimator.fit(y) # should not fail
 
-
+    def test_small_values_and_negative_box_cox_lambda(self):
+        # Transformed with a negative lambda such values are far below 0 and seasonal seeds
+        # are larger than any value that could be transformed back.
+        y = 0.01 * np.exp(np.sin(2 * np.pi * np.arange(0, 35) / 7))
+        estimator = TBATS(seasonal_periods=[7], use_box_cox=True, box_cox_bounds=(-1, 1),
+                          use_trend=False, use_arma_errors=False, n_jobs=1)
+        model = estimator.fit(y[:28])
+        assert np.allclose(y[28:], model.forecast(steps=7), rtol=0.05)

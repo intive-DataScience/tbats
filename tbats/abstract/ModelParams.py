@@ -210,10 +210,7 @@ class ModelParams(object):
         if self.components.use_box_cox:
             boxcox = vector[offset]
             # recalculate x0 according to changed box-cox parameter
-            x0 = transformation.boxcox(
-                transformation.inv_boxcox(x0, self.box_cox_lambda),
-                boxcox
-            )
+            x0 = self._x0_for_box_cox_lambda(boxcox)
 
             offset += 1
 
@@ -240,6 +237,38 @@ class ModelParams(object):
                               alpha=alpha, beta=beta, phi=phi, box_cox_lambda=boxcox,
                               gamma_params=gamma_params,
                               ar_coefs=ar_coefs, ma_coefs=ma_coefs, x0=x0)
+
+    def _x0_for_box_cox_lambda(self, new_lambda):
+        """Seed states re-transformed from current Box-Cox lambda to the new one.
+
+        Seeds of trend and seasonal effects do not have to be values that Box-Cox transformation can return.
+        Those that can not be transformed back, or transformed with the new lambda, are left as they are.
+
+        Parameters
+        ----------
+        new_lambda: float
+            New Box-Cox lambda parameter
+
+        Returns
+        -------
+        array-like of floats
+            Seed states
+        """
+        x0 = np.array(self.x0, dtype=float)
+        y0 = np.full(len(x0), np.nan)
+
+        possible = np.ones(len(x0), dtype=bool)
+        if self.box_cox_lambda < 0:
+            possible = x0 < -1 / self.box_cox_lambda
+        if np.any(possible):
+            y0[possible] = transformation.inv_boxcox(x0[possible], self.box_cox_lambda)
+
+        possible = np.isfinite(y0)
+        if new_lambda <= 0 or np.isclose(new_lambda, 0):
+            possible &= y0 > 0
+        if np.any(possible):
+            x0[possible] = transformation.boxcox(y0[possible], new_lambda)
+        return x0
 
     def _create_x0_of_zeroes(self):
         """Creates seed vector of proper length of zeroes"""
